@@ -284,7 +284,8 @@ const player = {
     facing: 1, frame: 0, frameTimer: 0,
     invincible: 0, dashCooldown: 0,
     trail: [],
-    coyoteTime: 0 // Coyote time for better jumping
+    coyoteTime: 0, // Coyote time for better jumping
+    standingOn: null
 };
 
 function resetPlayer() {
@@ -293,6 +294,7 @@ function resetPlayer() {
     player.onGround = false; player.jumping = false;
     player.invincible = 0; player.trail = [];
     player.coyoteTime = 0;
+    player.standingOn = null;
 }
 
 // ==================== LEVEL DATA ====================
@@ -300,12 +302,13 @@ function generateLevels() {
     return [
         // Level 1: Grüne Wiesen - Einfach, abwechslungsreiche Routen
         {
-            width: 3200,
+            width: 4400,
             platforms: [
                 // Start-Bereich
                 { x: 0, y: 480, w: 400, h: 60 },
                 { x: 200, y: 400, w: 120, h: 20 },
                 { x: 350, y: 330, w: 100, h: 20 },
+                { x: 430, y: 440, w: 70, h: 16, moveRange: 60, moveSpeed: 1.2 },
                 // Erste Lücke
                 { x: 550, y: 480, w: 200, h: 60 },
                 { x: 600, y: 410, w: 100, h: 20 },
@@ -321,12 +324,14 @@ function generateLevels() {
                 // Abstieg
                 { x: 1200, y: 480, w: 250, h: 60 },
                 { x: 1400, y: 380, w: 100, h: 20 },
+                { x: 1470, y: 430, w: 70, h: 16, moveRange: 40, moveSpeed: 1.4 },
                 // Zentraler Bereich
                 { x: 1550, y: 480, w: 300, h: 60 },
                 { x: 1600, y: 420, w: 80, h: 20 },
                 { x: 1700, y: 350, w: 100, h: 20 },
                 { x: 1800, y: 280, w: 80, h: 20 },
                 { x: 1650, y: 230, w: 100, h: 20 },
+                { x: 1860, y: 420, w: 70, h: 16, moveRange: 50, moveSpeed: 1.3 },
                 // Weiter rechts
                 { x: 1950, y: 480, w: 200, h: 60 },
                 { x: 2000, y: 400, w: 100, h: 20 },
@@ -339,6 +344,15 @@ function generateLevels() {
                 { x: 2650, y: 280, w: 100, h: 20 },
                 // Ende
                 { x: 2800, y: 480, w: 400, h: 60 },
+                { x: 3200, y: 480, w: 250, h: 60 },
+                { x: 3300, y: 400, w: 90, h: 18 },
+                { x: 3450, y: 340, w: 90, h: 18 },
+                { x: 3600, y: 400, w: 90, h: 18 },
+                { x: 3550, y: 480, w: 250, h: 60 },
+                { x: 3830, y: 430, w: 70, h: 12, moveRange: 60, moveSpeed: 1.4 },
+                { x: 4000, y: 480, w: 400, h: 60 },
+                { x: 4100, y: 390, w: 90, h: 18 },
+                { x: 4250, y: 330, w: 90, h: 18 },
             ],
             enemies: [
                 { x: 600, y: 448, w: 30, h: 32, minX: 550, maxX: 720, speed: 1.5, type: 'walker' },
@@ -346,32 +360,48 @@ function generateLevels() {
                 { x: 1650, y: 448, w: 30, h: 32, minX: 1550, maxX: 1820, speed: 1.5, type: 'walker' },
                 { x: 2250, y: 448, w: 30, h: 32, minX: 2200, maxX: 2330, speed: 2, type: 'walker' },
                 { x: 1100, y: 180, w: 32, h: 28, minX: 1000, maxX: 1300, speed: 1.3, type: 'flyer', flyHeight: 35 },
+                { x: 1040, y: 448, w: 30, h: 32, minX: 990, maxX: 1090, speed: 2.2, type: 'jumper', jumpForce: -10, jumpInterval: 45 },
+                { x: 2400, y: 200, w: 32, h: 28, minX: 2250, maxX: 2600, speed: 1.8, type: 'flyer', flyHeight: 40 },
                 { x: 2950, y: 448, w: 30, h: 32, minX: 2850, maxX: 3080, speed: 1.5, type: 'walker', rollsToGoal: true },
+                { x: 3650, y: 200, w: 32, h: 28, minX: 3500, maxX: 3800, speed: 2, type: 'flyer', flyHeight: 45 },
+                { x: 4030, y: 448, w: 30, h: 32, minX: 4000, maxX: 4060, speed: 2.4, type: 'jumper', jumpForce: -10, jumpInterval: 50 },
             ],
             coins: [
-                { x: 250, y: 450 }, { x: 650, y: 380 }, { x: 2050, y: 370 },
+                { x: 180, y: 450 }, { x: 650, y: 380 }, { x: 2050, y: 370 },
                 { x: 230, y: 370 }, { x: 880, y: 390 }, { x: 980, y: 330 },
                 { x: 1430, y: 350 }, { x: 1630, y: 390 }, { x: 1730, y: 320 },
                 { x: 2280, y: 380 }, { x: 2380, y: 310 }, { x: 2480, y: 380 },
                 { x: 380, y: 300 }, { x: 930, y: 210 }, { x: 1130, y: 230 },
                 { x: 1280, y: 190 }, { x: 1830, y: 250 }, { x: 1680, y: 200 },
                 { x: 2580, y: 320 }, { x: 2680, y: 250 }, { x: 2900, y: 450 },
+                { x: 470, y: 400 }, { x: 1500, y: 390 }, { x: 1900, y: 380 },
+                { x: 3260, y: 450 }, { x: 3340, y: 370 }, { x: 3480, y: 310 },
+                { x: 3630, y: 370 }, { x: 3860, y: 400 }, { x: 4020, y: 450 },
+                { x: 4140, y: 360 }, { x: 4280, y: 300 },
             ],
             spikes: [
                 { x: 250, y: 465, w: 60 },
                 { x: 850, y: 465, w: 50 },
                 { x: 1650, y: 465, w: 50 },
+                { x: 3370, y: 465, w: 50 },
+                { x: 4080, y: 465, w: 40 },
             ],
-            goal: { x: 3100, y: 420, w: 40, h: 60 },
+            springs: [
+                { x: 350, y: 468 },
+                { x: 1980, y: 468 },
+                { x: 3250, y: 468 },
+                { x: 4200, y: 468 },
+            ],
+            goal: { x: 4300, y: 420, w: 40, h: 60 },
             playerStart: { x: 50, y: 400 }
         },
         // Level 2: Dunkle Höhle - mehrere Routen (unten/mitte/oben)
         // Max 90px Höhendifferenz, Decke bei y=50-90
         {
-            width: 3400,
+            width: 5000,
             platforms: [
                 // Höhlendecke
-                { x: 0, y: 0, w: 3400, h: 50 },
+                { x: 0, y: 0, w: 5000, h: 50 },
                 { x: 200, y: 50, w: 100, h: 30 },
                 { x: 500, y: 50, w: 150, h: 40 },
                 { x: 900, y: 50, w: 120, h: 35 },
@@ -391,6 +421,10 @@ function generateLevels() {
                 { x: 2350, y: 480, w: 200, h: 60 },
                 { x: 2650, y: 480, w: 200, h: 60 },
                 { x: 2950, y: 480, w: 450, h: 60 },
+                { x: 350, y: 440, w: 70, h: 12, moveRange: 100, moveSpeed: 1.5 },
+                { x: 1030, y: 430, w: 70, h: 12, moveRange: 50, moveSpeed: 1.6 },
+                { x: 1970, y: 420, w: 70, h: 12, moveRange: 40, moveSpeed: 1.4 },
+                { x: 2570, y: 420, w: 70, h: 12, moveRange: 40, moveSpeed: 1.5 },
                 // === Mittlerer Pfad (y=410-360) ===
                 { x: 180, y: 410, w: 80, h: 16 },
                 { x: 340, y: 360, w: 80, h: 16 },
@@ -423,20 +457,41 @@ function generateLevels() {
                 { x: 2330, y: 280, w: 80, h: 16 },  // von y=360 erreichbar
                 { x: 2630, y: 280, w: 80, h: 16 },  // von y=360 erreichbar
                 { x: 2790, y: 220, w: 80, h: 16 },  // höher
+                { x: 3400, y: 480, w: 300, h: 60 },
+                { x: 3490, y: 410, w: 100, h: 16 },
+                { x: 3640, y: 360, w: 80, h: 16 },
+                { x: 3500, y: 280, w: 80, h: 16 },
+                { x: 3660, y: 220, w: 80, h: 16 },
+                { x: 3800, y: 480, w: 250, h: 60 },
+                { x: 3860, y: 410, w: 100, h: 16 },
+                { x: 4000, y: 360, w: 80, h: 16 },
+                { x: 3980, y: 250, w: 80, h: 16 },
+                { x: 4100, y: 280, w: 80, h: 16 },
+                { x: 4130, y: 480, w: 220, h: 60 },
+                { x: 4380, y: 430, w: 70, h: 12, moveRange: 50, moveSpeed: 1.5 },
+                { x: 4440, y: 280, w: 80, h: 16 },
+                { x: 4550, y: 480, w: 450, h: 60 },
+                { x: 4620, y: 360, w: 80, h: 16 },
+                { x: 4700, y: 280, w: 80, h: 16 },
+                { x: 4770, y: 410, w: 100, h: 16 },
             ],
             enemies: [
                 { x: 600, y: 448, w: 30, h: 32, minX: 550, maxX: 720, speed: 2, type: 'jumper', jumpForce: -10, jumpInterval: 60 },
                 { x: 900, y: 448, w: 30, h: 32, minX: 850, maxX: 980, speed: 2.2, type: 'jumper', jumpForce: -10, jumpInterval: 50 },
-                { x: 1200, y: 448, w: 30, h: 32, minX: 1150, maxX: 1320, speed: 2, type: 'jumper', jumpForce: -11, jumpInterval: 55 },
+                { x: 1180, y: 448, w: 30, h: 32, minX: 1150, maxX: 1240, speed: 2, type: 'jumper', jumpForce: -11, jumpInterval: 55 },
                 { x: 1500, y: 448, w: 30, h: 32, minX: 1450, maxX: 1620, speed: 2.3, type: 'jumper', jumpForce: -10, jumpInterval: 45 },
                 { x: 2100, y: 448, w: 30, h: 32, minX: 2050, maxX: 2220, speed: 2.5, type: 'jumper', jumpForce: -11, jumpInterval: 50 },
                 { x: 2700, y: 448, w: 30, h: 32, minX: 2650, maxX: 2820, speed: 2.2, type: 'jumper', jumpForce: -10, jumpInterval: 55 },
                 { x: 500, y: 180, w: 32, h: 28, minX: 400, maxX: 700, speed: 1.5, type: 'flyer', flyHeight: 30 },
                 { x: 1800, y: 160, w: 32, h: 28, minX: 1700, maxX: 2000, speed: 1.8, type: 'flyer', flyHeight: 30 },
+                { x: 2400, y: 448, w: 30, h: 32, minX: 2350, maxX: 2520, speed: 2.4, type: 'jumper', jumpForce: -10, jumpInterval: 50 },
+                { x: 2700, y: 170, w: 32, h: 28, minX: 2600, maxX: 2900, speed: 2, type: 'flyer', flyHeight: 45 },
+                { x: 3900, y: 160, w: 32, h: 28, minX: 3750, maxX: 4050, speed: 2.1, type: 'flyer', flyHeight: 40 },
+                { x: 4160, y: 448, w: 30, h: 32, minX: 4130, maxX: 4200, speed: 2.6, type: 'jumper', jumpForce: -11, jumpInterval: 45 },
             ],
             coins: [
                 // Unterer Pfad
-                { x: 600, y: 450 }, { x: 900, y: 450 }, { x: 1500, y: 450 }, { x: 2400, y: 450 },
+                { x: 570, y: 450 }, { x: 860, y: 450 }, { x: 1470, y: 450 }, { x: 2400, y: 450 },
                 // Mittlerer Pfad
                 { x: 210, y: 380 }, { x: 370, y: 330 }, { x: 530, y: 380 },
                 { x: 730, y: 390 }, { x: 890, y: 330 }, { x: 1050, y: 380 },
@@ -449,6 +504,11 @@ function generateLevels() {
                 { x: 1010, y: 190 }, { x: 1160, y: 250 }, { x: 1320, y: 190 },
                 { x: 1760, y: 250 }, { x: 1920, y: 190 }, { x: 2060, y: 250 },
                 { x: 2360, y: 250 }, { x: 2660, y: 250 }, { x: 2820, y: 190 },
+                { x: 400, y: 400 }, { x: 1060, y: 400 }, { x: 2000, y: 390 }, { x: 2600, y: 390 },
+                { x: 3460, y: 450 }, { x: 3530, y: 380 }, { x: 3670, y: 330 },
+                { x: 3900, y: 450 }, { x: 3890, y: 380 }, { x: 4030, y: 330 },
+                { x: 4140, y: 250 }, { x: 4370, y: 400 },
+                { x: 4600, y: 450 }, { x: 4660, y: 330 }, { x: 4810, y: 380 },
             ],
             spikes: [
                 { x: 150, y: 465, w: 60 },   // auf Start-Plattform (x=0-300)
@@ -456,18 +516,30 @@ function generateLevels() {
                 { x: 900, y: 465, w: 50 },   // auf Plattform (x=850-1000)
                 { x: 1520, y: 465, w: 50 },  // auf Plattform (x=1450-1650)
                 { x: 2120, y: 465, w: 50 },  // auf Plattform (x=2050-2250)
+                { x: 3520, y: 465, w: 50 },
+                { x: 4220, y: 465, w: 50 },
+                { x: 4720, y: 465, w: 50 },
             ],
-            goal: { x: 3300, y: 420, w: 40, h: 60 },
+            springs: [
+                { x: 250, y: 468 },
+                { x: 1270, y: 468 },
+                { x: 3620, y: 468 },
+                { x: 4320, y: 468 },
+                { x: 4830, y: 468 },
+            ],
+            goal: { x: 4900, y: 420, w: 40, h: 60 },
             playerStart: { x: 50, y: 400 }
         },
         // Level 3: Himmelsfestung - kleine Plattformen, viele fliegende Gegner
         {
-            width: 4200,
+            width: 5600,
             platforms: [
                 { x: 0, y: 480, w: 200, h: 60 },
+                { x: 210, y: 440, w: 60, h: 12, moveRange: 40, moveSpeed: 1.2 },
                 { x: 250, y: 420, w: 60, h: 14 },
                 { x: 380, y: 360, w: 60, h: 14 },
                 { x: 500, y: 300, w: 70, h: 14 },
+                { x: 600, y: 330, w: 60, h: 12, moveRange: 50, moveSpeed: 1.4 },
                 { x: 650, y: 360, w: 60, h: 14 },
                 { x: 780, y: 420, w: 60, h: 14 },
                 { x: 780, y: 480, w: 120, h: 60 },
@@ -477,6 +549,7 @@ function generateLevels() {
                 { x: 1320, y: 300, w: 60, h: 14 },
                 { x: 1320, y: 480, w: 150, h: 60 },
                 { x: 1460, y: 380, w: 60, h: 14 },
+                { x: 1520, y: 340, w: 60, h: 12, moveRange: 50, moveSpeed: 1.3 },
                 { x: 1580, y: 320, w: 70, h: 14 },
                 { x: 1720, y: 260, w: 60, h: 14 },
                 { x: 1850, y: 320, w: 70, h: 14 },
@@ -486,12 +559,14 @@ function generateLevels() {
                 { x: 2260, y: 280, w: 60, h: 14 },
                 { x: 2380, y: 340, w: 70, h: 14 },
                 { x: 2380, y: 480, w: 150, h: 60 },
+                { x: 2390, y: 390, w: 70, h: 12, moveRange: 30, moveSpeed: 1.5 },
                 { x: 2530, y: 400, w: 60, h: 14 },
                 { x: 2650, y: 340, w: 70, h: 14 },
                 { x: 2790, y: 280, w: 60, h: 14 },
                 { x: 2910, y: 340, w: 70, h: 14 },
                 { x: 2910, y: 480, w: 150, h: 60 },
                 { x: 3060, y: 400, w: 60, h: 14 },
+                { x: 3060, y: 360, w: 60, h: 12, moveRange: 40, moveSpeed: 1.4 },
                 { x: 3180, y: 340, w: 70, h: 14 },
                 { x: 3320, y: 280, w: 60, h: 14 },
                 { x: 3440, y: 340, w: 70, h: 14 },
@@ -499,6 +574,18 @@ function generateLevels() {
                 { x: 3600, y: 400, w: 80, h: 14 },
                 { x: 3750, y: 340, w: 80, h: 14 },
                 { x: 3900, y: 480, w: 300, h: 60 },
+                { x: 4050, y: 400, w: 80, h: 14 },
+                { x: 4200, y: 340, w: 80, h: 14 },
+                { x: 4350, y: 280, w: 80, h: 14 },
+                { x: 4440, y: 400, w: 70, h: 14 },
+                { x: 4500, y: 340, w: 80, h: 14 },
+                { x: 4500, y: 480, w: 250, h: 60 },
+                { x: 4780, y: 420, w: 60, h: 12, moveRange: 60, moveSpeed: 1.5 },
+                { x: 4900, y: 480, w: 250, h: 60 },
+                { x: 5000, y: 380, w: 70, h: 14 },
+                { x: 5150, y: 300, w: 70, h: 14 },
+                { x: 5300, y: 380, w: 70, h: 14 },
+                { x: 5400, y: 480, w: 200, h: 60 },
             ],
             enemies: [
                 { x: 820, y: 448, w: 30, h: 32, minX: 780, maxX: 880, speed: 2.5, type: 'walker' },
@@ -513,6 +600,8 @@ function generateLevels() {
                 { x: 2200, y: 180, w: 32, h: 28, minX: 2100, maxX: 2400, speed: 2.3, type: 'flyer', flyHeight: 65 },
                 { x: 2800, y: 170, w: 32, h: 28, minX: 2700, maxX: 3000, speed: 2.6, type: 'flyer', flyHeight: 50 },
                 { x: 3400, y: 190, w: 32, h: 28, minX: 3300, maxX: 3600, speed: 2.4, type: 'flyer', flyHeight: 60 },
+                { x: 3000, y: 170, w: 32, h: 28, minX: 2900, maxX: 3200, speed: 2.2, type: 'flyer', flyHeight: 55 },
+                { x: 5250, y: 170, w: 32, h: 28, minX: 5200, maxX: 5450, speed: 2.5, type: 'flyer', flyHeight: 55 },
             ],
             coins: [
                 { x: 280, y: 390 }, { x: 410, y: 330 }, { x: 530, y: 270 },
@@ -522,17 +611,31 @@ function generateLevels() {
                 { x: 1880, y: 290 }, { x: 2030, y: 370 }, { x: 2150, y: 310 },
                 { x: 2290, y: 250 }, { x: 2410, y: 310 }, { x: 2560, y: 370 },
                 { x: 2680, y: 310 }, { x: 2820, y: 250 }, { x: 2940, y: 310 },
+                { x: 240, y: 410 }, { x: 630, y: 300 }, { x: 1550, y: 310 },
+                { x: 2430, y: 360 }, { x: 3080, y: 330 },
+                { x: 4070, y: 370 }, { x: 4230, y: 310 }, { x: 4380, y: 250 },
+                { x: 4650, y: 390 }, { x: 4830, y: 390 },
+                { x: 4950, y: 450 }, { x: 5030, y: 330 }, { x: 5180, y: 270 },
+                { x: 5330, y: 330 },
             ],
             spikes: [
-                { x: 80, y: 465, w: 60 },  // auf Plattform (x=0-200) - deutlicher
                 { x: 820, y: 465, w: 40 },  // auf Plattform (x=780-900)
                 { x: 1380, y: 465, w: 40 }, // auf Plattform (x=1320-1470)
                 { x: 1900, y: 465, w: 40 }, // auf Plattform (x=1850-2000)
                 { x: 2430, y: 465, w: 40 }, // auf Plattform (x=2380-2530)
                 { x: 2960, y: 465, w: 40 }, // auf Plattform (x=2910-3060)
                 { x: 3500, y: 465, w: 40 }, // auf Plattform (x=3440-3590)
+                { x: 4590, y: 465, w: 40 },
+                { x: 5000, y: 465, w: 40 },
+                { x: 5450, y: 465, w: 40 },
             ],
-            goal: { x: 4100, y: 420, w: 40, h: 60 },
+            springs: [
+                { x: 120, y: 468 },
+                { x: 3950, y: 468 },
+                { x: 4700, y: 468 },
+                { x: 5100, y: 468 },
+            ],
+            goal: { x: 5500, y: 420, w: 40, h: 60 },
             playerStart: { x: 50, y: 400 }
         },
         // Level 4: Boss-Level
@@ -573,10 +676,19 @@ let levels = generateLevels();
 let level = null;
 let activeEnemies = [];
 let activeCoins = [];
+let activeSprings = [];
 
 function loadLevel(idx) {
     levels = generateLevels();
     level = levels[idx];
+    level.platforms.forEach(p => {
+        if (p.moveRange) {
+            p.baseX = p.x;
+            p.dir = 1;
+            p.dx = 0;
+        }
+    });
+    activeSprings = (level.springs || []).map(s => ({ ...s, cooldown: 0 }));
     resetPlayer();
     player.x = level.playerStart.x;
     player.y = level.playerStart.y;
@@ -588,6 +700,22 @@ function loadLevel(idx) {
         flyTimer: Math.random() * Math.PI * 2
     }));
     activeCoins = level.coins.map(c => ({ ...c, collected: false, bobTimer: Math.random() * Math.PI * 2 }));
+}
+
+function updateMovingPlatforms() {
+    level.platforms.forEach(p => {
+        if (!p.moveRange) return;
+        const oldX = p.x;
+        p.x += (p.moveSpeed || 1) * p.dir;
+        if (p.x >= p.baseX + p.moveRange) {
+            p.x = p.baseX + p.moveRange;
+            p.dir = -1;
+        } else if (p.x <= p.baseX) {
+            p.x = p.baseX;
+            p.dir = 1;
+        }
+        p.dx = p.x - oldX;
+    });
 }
 
 // ==================== PARTICLES ====================
@@ -634,6 +762,9 @@ function rectCollide(a, b) {
 // ==================== PLAYER UPDATE ====================
 function updatePlayer() {
     if (player.invincible > 0) player.invincible--;
+
+    if (player.onGround && player.standingOn) player.x += player.standingOn.dx || 0;
+    player.standingOn = null;
 
     // Coyote time - allow jumping shortly after leaving platform
     if (player.onGround) {
@@ -686,11 +817,26 @@ function updatePlayer() {
                 player.y = p.y - player.h;
                 player.vy = 0;
                 player.onGround = true;
+                player.standingOn = p;
             } else if (player.vy < 0) {
                 // Hit head on platform
                 player.y = p.y + p.h;
                 player.vy = 0;
             }
+        }
+    });
+
+    activeSprings.forEach(s => {
+        if (s.cooldown > 0) { s.cooldown--; return; }
+        const springRect = { x: s.x, y: s.y, w: 30, h: 12 };
+        if (player.vy > 0 && rectCollide(player, springRect) && player.y + player.h - player.vy <= s.y + 10) {
+            player.y = s.y - player.h;
+            player.vy = -16;
+            player.onGround = false;
+            player.standingOn = null;
+            s.cooldown = 12;
+            SoundManager.play('jump');
+            spawnParticles(s.x + 15, s.y, '#00e676', 8, 4);
         }
     });
 
@@ -1173,6 +1319,20 @@ function drawPlatforms(theme) {
         for (let i = 0; i < p.w; i += 20) {
             ctx.fillRect(px + i, p.y + 5, 1, p.h - 5);
         }
+    });
+}
+
+function drawSprings() {
+    activeSprings.forEach(s => {
+        const sx = s.x - cameraX;
+        if (sx + 30 < -50 || sx > W + 50) return;
+        const squash = s.cooldown > 0 ? 4 : 0;
+        ctx.fillStyle = '#2e7d32';
+        ctx.fillRect(sx + 2, s.y + 8 - squash, 26, 4 + squash);
+        ctx.fillStyle = '#00e676';
+        ctx.fillRect(sx + 4, s.y, 22, 8 - squash);
+        ctx.fillStyle = '#69f0ae';
+        ctx.fillRect(sx + 4, s.y, 22, 2);
     });
 }
 
@@ -2193,6 +2353,26 @@ function update() {
                     loadLevel(2);
                     gameState = STATE.PLAYING;
                     SoundManager.play('menuSelect');
+                } else if (codeInput === '4867/boss2') {
+                    currentLevel = 3;
+                    score = 0;
+                    lives = 3;
+                    loadLevel(3);
+                    level.boss.hp = Math.floor(level.boss.maxHp * 0.5);
+                    level.boss.phase = 2;
+                    gameState = STATE.BOSS_INTRO;
+                    bossIntroTimer = 120;
+                    SoundManager.play('menuSelect');
+                } else if (codeInput === '4867/boss3') {
+                    currentLevel = 3;
+                    score = 0;
+                    lives = 3;
+                    loadLevel(3);
+                    level.boss.hp = Math.floor(level.boss.maxHp * 0.25);
+                    level.boss.phase = 3;
+                    gameState = STATE.BOSS_INTRO;
+                    bossIntroTimer = 120;
+                    SoundManager.play('menuSelect');
                 } else if (codeInput === '_5646') {
                     footballMode = true;
                     SoundManager.play('ronaldo');
@@ -2255,6 +2435,7 @@ function update() {
                 SoundManager.play('menuSelect');
                 keys['Escape'] = false;
             } else {
+                updateMovingPlatforms();
                 updatePlayer();
                 updateEnemies();
                 if (level.boss) updateBoss();
@@ -2342,6 +2523,7 @@ function draw() {
             const theme = THEMES[currentLevel];
             drawBackground(theme);
             drawPlatforms(theme);
+            drawSprings();
             drawSpikes(theme);
             drawCoins();
             drawGoal();
@@ -2357,6 +2539,7 @@ function draw() {
             const pauseTheme = THEMES[currentLevel];
             drawBackground(pauseTheme);
             drawPlatforms(pauseTheme);
+            drawSprings();
             drawSpikes(pauseTheme);
             drawCoins();
             drawGoal();
